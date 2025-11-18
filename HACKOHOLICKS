@@ -1,0 +1,423 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { 
+  Leaf, 
+  Zap, 
+  Flame, 
+  Car, 
+  Trash2, 
+  TrendingDown,
+  Lightbulb,
+  TreePine,
+  Bike,
+  Recycle,
+  Sun,
+  Wind,
+  ArrowDown
+} from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+
+export default function CarbonTracker() {
+  const [formData, setFormData] = useState({
+    electricity: '',
+    lpg: '',
+    transport: '',
+    waste: ''
+  });
+  
+  const [result, setResult] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+
+  // Load previous calculation from localStorage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('carbonCalculation');
+    if (saved) {
+      const data = JSON.parse(saved);
+      setFormData(data.inputs);
+      setResult(data.result);
+      setShowResult(true);
+    }
+  }, []);
+
+  const scrollToCalculator = () => {
+    document.getElementById('calculator').scrollIntoView({ 
+      behavior: 'smooth',
+      block: 'start'
+    });
+  };
+
+  const calculateFootprint = () => {
+    const electricity = parseFloat(formData.electricity) || 0;
+    const lpg = parseFloat(formData.lpg) || 0;
+    const transport = parseFloat(formData.transport) || 0;
+    const waste = parseFloat(formData.waste) || 0;
+
+    // Calculate emissions using provided formulas
+    const electricityEmissions = electricity * 0.85;
+    const lpgEmissions = lpg * 44.5;
+    const transportEmissions = transport * 0.12;
+    const wasteEmissions = waste * 2.5;
+
+    const totalEmissions = electricityEmissions + lpgEmissions + transportEmissions + wasteEmissions;
+
+    const calculationResult = {
+      total: totalEmissions.toFixed(2),
+      breakdown: {
+        electricity: electricityEmissions.toFixed(2),
+        lpg: lpgEmissions.toFixed(2),
+        transport: transportEmissions.toFixed(2),
+        waste: wasteEmissions.toFixed(2)
+      }
+    };
+
+    setResult(calculationResult);
+    setShowResult(true);
+
+    // Save to localStorage
+    localStorage.setItem('carbonCalculation', JSON.stringify({
+      inputs: formData,
+      result: calculationResult,
+      timestamp: new Date().toISOString()
+    }));
+
+    // Smooth scroll to result
+    setTimeout(() => {
+      document.getElementById('result').scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 100);
+  };
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  // Data for pie chart
+  const chartData = result ? [
+    { name: 'Electricity', value: parseFloat(result.breakdown.electricity), color: '#fbbf24' },
+    { name: 'LPG', value: parseFloat(result.breakdown.lpg), color: '#f97316' },
+    { name: 'Transport', value: parseFloat(result.breakdown.transport), color: '#3b82f6' },
+    { name: 'Waste', value: parseFloat(result.breakdown.waste), color: '#8b5cf6' }
+  ].filter(item => item.value > 0) : [];
+
+  const tips = [
+    {
+      icon: <Lightbulb className="w-6 h-6" />,
+      title: "Switch to LED Bulbs",
+      description: "Replace traditional bulbs with LED lights to reduce electricity consumption by up to 80%"
+    },
+    {
+      icon: <Bike className="w-6 h-6" />,
+      title: "Use Public Transport",
+      description: "Choose buses, trains, or carpooling to significantly reduce your carbon emissions from travel"
+    },
+    {
+      icon: <Recycle className="w-6 h-6" />,
+      title: "Reduce, Reuse, Recycle",
+      description: "Practice the 3 R's to minimize waste generation and lower your environmental impact"
+    },
+    {
+      icon: <TreePine className="w-6 h-6" />,
+      title: "Plant Trees",
+      description: "Trees absorb CO₂ from the atmosphere. Plant at least one tree per year to offset emissions"
+    },
+    {
+      icon: <Sun className="w-6 h-6" />,
+      title: "Go Solar",
+      description: "Install solar panels to generate clean, renewable energy for your home"
+    },
+    {
+      icon: <Wind className="w-6 h-6" />,
+      title: "Save Energy",
+      description: "Unplug devices when not in use and use natural ventilation instead of AC when possible"
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50">
+      {/* Hero Section */}
+      <section className="relative min-h-screen flex items-center justify-center px-4 py-20">
+        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=1600')] bg-cover bg-center opacity-5" />
+        
+        <div className="relative max-w-4xl mx-auto text-center space-y-8 animate-fade-in">
+          <div className="flex justify-center mb-6">
+            <div className="bg-emerald-500 p-4 rounded-full shadow-xl">
+              <Leaf className="w-16 h-16 text-white" />
+            </div>
+          </div>
+          
+          <h1 className="text-6xl md:text-7xl font-bold text-gray-900 tracking-tight">
+            Carbon Footprint
+            <span className="block text-emerald-600 mt-2">Tracker</span>
+          </h1>
+          
+          <p className="text-xl md:text-2xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
+            Your <span className="font-semibold text-emerald-700">carbon footprint</span> is the total amount of greenhouse gases 
+            generated by your actions. Measure yours today and take steps toward a 
+            <span className="font-semibold text-emerald-700"> greener tomorrow</span>.
+          </p>
+          
+          <Button 
+            onClick={scrollToCalculator}
+            size="lg"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-6 text-lg rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+          >
+            Start Tracking
+            <ArrowDown className="ml-2 w-5 h-5 animate-bounce" />
+          </Button>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-12">
+            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-md">
+              <Zap className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">Electricity</p>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-md">
+              <Flame className="w-8 h-8 text-orange-500 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">LPG Usage</p>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-md">
+              <Car className="w-8 h-8 text-blue-500 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">Transport</p>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-md">
+              <Trash2 className="w-8 h-8 text-purple-500 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">Waste</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Calculator Section */}
+      <section id="calculator" className="py-20 px-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+              Calculate Your Carbon Footprint
+            </h2>
+            <p className="text-lg text-gray-600">
+              Enter your monthly consumption data to discover your environmental impact
+            </p>
+          </div>
+
+          <Card className="shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-8 md:p-12">
+              <div className="grid md:grid-cols-2 gap-8">
+                {/* Electricity Input */}
+                <div className="space-y-3">
+                  <Label htmlFor="electricity" className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-amber-500" />
+                    Electricity Usage (kWh)
+                  </Label>
+                  <Input
+                    id="electricity"
+                    type="number"
+                    placeholder="e.g., 300"
+                    value={formData.electricity}
+                    onChange={(e) => handleInputChange('electricity', e.target.value)}
+                    className="h-12 text-lg border-2 border-gray-200 focus:border-emerald-500"
+                  />
+                  <p className="text-sm text-gray-500">0.85 kg CO₂ per kWh</p>
+                </div>
+
+                {/* LPG Input */}
+                <div className="space-y-3">
+                  <Label htmlFor="lpg" className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                    <Flame className="w-5 h-5 text-orange-500" />
+                    LPG Cylinders Used
+                  </Label>
+                  <Input
+                    id="lpg"
+                    type="number"
+                    placeholder="e.g., 2"
+                    value={formData.lpg}
+                    onChange={(e) => handleInputChange('lpg', e.target.value)}
+                    className="h-12 text-lg border-2 border-gray-200 focus:border-emerald-500"
+                  />
+                  <p className="text-sm text-gray-500">44.5 kg CO₂ per cylinder</p>
+                </div>
+
+                {/* Transport Input */}
+                <div className="space-y-3">
+                  <Label htmlFor="transport" className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                    <Car className="w-5 h-5 text-blue-500" />
+                    Transport (km per month)
+                  </Label>
+                  <Input
+                    id="transport"
+                    type="number"
+                    placeholder="e.g., 500"
+                    value={formData.transport}
+                    onChange={(e) => handleInputChange('transport', e.target.value)}
+                    className="h-12 text-lg border-2 border-gray-200 focus:border-emerald-500"
+                  />
+                  <p className="text-sm text-gray-500">0.12 kg CO₂ per km</p>
+                </div>
+
+                {/* Waste Input */}
+                <div className="space-y-3">
+                  <Label htmlFor="waste" className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                    <Trash2 className="w-5 h-5 text-purple-500" />
+                    Monthly Waste (kg)
+                  </Label>
+                  <Input
+                    id="waste"
+                    type="number"
+                    placeholder="e.g., 50"
+                    value={formData.waste}
+                    onChange={(e) => handleInputChange('waste', e.target.value)}
+                    className="h-12 text-lg border-2 border-gray-200 focus:border-emerald-500"
+                  />
+                  <p className="text-sm text-gray-500">2.5 kg CO₂ per kg</p>
+                </div>
+              </div>
+
+              <Button
+                onClick={calculateFootprint}
+                className="w-full mt-10 bg-emerald-600 hover:bg-emerald-700 text-white h-14 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
+              >
+                Calculate Carbon Footprint
+                <TrendingDown className="ml-2 w-5 h-5" />
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Result Display */}
+          {showResult && result && (
+            <div id="result" className="mt-12 animate-fade-in">
+              <Card className="shadow-2xl border-0 bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+                <CardHeader className="text-center pb-4">
+                  <CardTitle className="text-3xl font-bold">Your Carbon Footprint</CardTitle>
+                </CardHeader>
+                <CardContent className="text-center pb-10">
+                  <div className="bg-white/20 backdrop-blur-sm rounded-3xl p-8 mb-8">
+                    <p className="text-6xl md:text-7xl font-bold mb-2">{result.total}</p>
+                    <p className="text-2xl font-medium opacity-90">kg CO₂ per month</p>
+                  </div>
+
+                  {/* Breakdown */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                      <Zap className="w-6 h-6 mx-auto mb-2" />
+                      <p className="text-sm opacity-80">Electricity</p>
+                      <p className="text-xl font-bold">{result.breakdown.electricity}</p>
+                    </div>
+                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                      <Flame className="w-6 h-6 mx-auto mb-2" />
+                      <p className="text-sm opacity-80">LPG</p>
+                      <p className="text-xl font-bold">{result.breakdown.lpg}</p>
+                    </div>
+                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                      <Car className="w-6 h-6 mx-auto mb-2" />
+                      <p className="text-sm opacity-80">Transport</p>
+                      <p className="text-xl font-bold">{result.breakdown.transport}</p>
+                    </div>
+                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
+                      <Trash2 className="w-6 h-6 mx-auto mb-2" />
+                      <p className="text-sm opacity-80">Waste</p>
+                      <p className="text-xl font-bold">{result.breakdown.waste}</p>
+                    </div>
+                  </div>
+
+                  {/* Pie Chart */}
+                  {chartData.length > 0 && (
+                    <div className="bg-white rounded-2xl p-6">
+                      <h3 className="text-gray-900 text-xl font-semibold mb-4">Emissions Breakdown</h3>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <PieChart>
+                          <Pie
+                            data={chartData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, percent }) => ${name} ${(percent * 100).toFixed(0)}%}
+                            outerRadius={100}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {chartData.map((entry, index) => (
+                              <Cell key={cell-${index}} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Tips Section */}
+      <section className="py-20 px-4 bg-white/50">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+              Tips to Reduce Your Footprint
+            </h2>
+            <p className="text-lg text-gray-600">
+              Small changes can make a big difference for our planet
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {tips.map((tip, index) => (
+              <Card 
+                key={index} 
+                className="border-0 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-105 bg-white"
+              >
+                <CardContent className="p-8">
+                  <div className="bg-emerald-100 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-emerald-600">
+                    {tip.icon}
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">{tip.title}</h3>
+                  <p className="text-gray-600 leading-relaxed">{tip.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-8">
+        <div className="max-w-6xl mx-auto px-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Leaf className="w-6 h-6" />
+            <p className="text-lg font-medium">Made with 💚 by Hackoholicks</p>
+          </div>
+          <p className="text-emerald-100 text-sm">
+            Together, we can build a sustainable future
+          </p>
+        </div>
+      </footer>
+
+      <style jsx>{`
+        @keyframes fade-in {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .animate-fade-in {
+          animation: fade-in 0.6s ease-out;
+        }
+      `}</style>
+    </div>
+  );
+}
